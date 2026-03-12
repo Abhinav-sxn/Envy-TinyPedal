@@ -17,7 +17,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-Overlay base window, events.
+Overlay base window, events (Modernized for Python 3.14+ and PySide6).
 """
 
 from __future__ import annotations
@@ -25,9 +25,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from PySide2.QtCore import QBasicTimer, Qt, Slot
-from PySide2.QtGui import QFont, QFontMetrics, QPalette, QPixmap
-from PySide2.QtWidgets import QGridLayout, QLayout, QMenu, QWidget
+# Updated imports to PySide6
+from PySide6.QtCore import QBasicTimer, Qt, Slot
+from PySide6.QtGui import QFont, QFontMetrics, QPalette, QPixmap
+from PySide6.QtWidgets import QGridLayout, QLayout, QMenu, QWidget
 
 from .. import app_signal, overlay_signal, realtime_state
 from ..const_app import APP_NAME
@@ -68,8 +69,8 @@ class Base(QWidget):
     def start(self):
         """Set initial widget state in orders, and start update"""
         self.__connect_signal()
-        self.__set_window_attributes()  # 1
-        self.__set_window_flags()  # 2
+        self.__set_window_attributes()
+        self.__set_window_flags()
         self.__toggle_timer(not realtime_state.active)
 
     def stop(self):
@@ -80,7 +81,7 @@ class Base(QWidget):
         if not self.close():
             logger.error(
                 "FAILED TO CLOSE: widget %s",
-                self._overlay.widget_name,
+                self.widget_name,
             )
 
     @property
@@ -93,32 +94,32 @@ class Base(QWidget):
 
     def __unload_resource(self):
         """Unload widget resource"""
-        for var in self.__dict__:
+        for var in list(self.__dict__.keys()):
             setattr(self, var, None)
 
     def __set_window_attributes(self):
         """Set window attributes"""
         self.setWindowOpacity(self.wcfg["opacity"])
-        self.setAttribute(Qt.WA_DeleteOnClose, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         if self.cfg.compatibility["enable_translucent_background"]:
-            self.setAttribute(Qt.WA_TranslucentBackground, True)
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         else:
             self.__set_window_style()
 
     def __set_window_flags(self):
         """Set window flags"""
-        self.setWindowFlag(Qt.FramelessWindowHint, True)
-        self.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         if not self.cfg.overlay["vr_compatibility"]:  # hide taskbar widget
-            self.setWindowFlag(Qt.Tool, True)
+            self.setWindowFlag(Qt.WindowType.Tool, True)
         if self.cfg.compatibility["enable_bypass_window_manager"]:
-            self.setWindowFlag(Qt.X11BypassWindowManagerHint, True)
+            self.setWindowFlag(Qt.WindowType.X11BypassWindowManagerHint, True)
         self.__toggle_lock(locked=self.cfg.overlay["fixed_position"])
 
     def __set_window_style(self):
         """Set window style"""
         palette = self.palette()
-        palette.setColor(QPalette.Window, self.cfg.compatibility["global_bkg_color"])
+        palette.setColor(QPalette.ColorRole.Window, self.cfg.compatibility["global_bkg_color"])
         self.setPalette(palette)
 
     def __save_position(self):
@@ -133,21 +134,21 @@ class Base(QWidget):
         if save_changes:
             self.cfg.save()
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def __toggle_lock(self, locked: bool):
         """Toggle widget lock state"""
-        self.setWindowFlag(Qt.WindowTransparentForInput, locked)
+        self.setWindowFlag(Qt.WindowType.WindowTransparentForInput, locked)
         # Need re-check after lock/unlock
         self.setHidden(self.cfg.overlay["auto_hide"] and not realtime_state.active)
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def __toggle_vr_compat(self, enabled: bool):
         """Toggle widget VR compatibility"""
-        self.setWindowFlag(Qt.Tool, not enabled)
+        self.setWindowFlag(Qt.WindowType.Tool, not enabled)
         # Need re-check
         self.setHidden(self.cfg.overlay["auto_hide"] and not realtime_state.active)
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def __toggle_timer(self, paused: bool):
         """Toggle widget timer state"""
         if paused:
@@ -172,20 +173,18 @@ class Base(QWidget):
 
     def mouseMoveEvent(self, event):
         """Update widget position"""
-        if mousepos.valid() and event.buttons() == Qt.LeftButton:
+        if mousepos.valid() and event.buttons() == Qt.MouseButton.LeftButton:
             # Snapping to reference grid if Ctrl is pressed
-            if (event.modifiers() & Qt.ControlModifier):
-                self.move(mousepos.snapping(self, event.globalPos()))
+            if (event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+                self.move(mousepos.snapping(self, event.globalPosition().toPoint()))
             else:
-                self.move(mousepos.moving(event.globalPos()))
+                self.move(mousepos.moving(event.globalPosition().toPoint()))
 
     def mousePressEvent(self, event):
         """Set offset position & press state"""
-        # Certain situation or platform can bypass "WindowTransparentForInput" flag
-        # Make sure overlay cannot be dragged while "fixed_position" enabled
-        if not self.cfg.overlay["fixed_position"] and event.buttons() == Qt.LeftButton:
+        if not self.cfg.overlay["fixed_position"] and event.buttons() == Qt.MouseButton.LeftButton:
             mousepos.config(
-                event.pos(),
+                event.position().toPoint(),
                 self.cfg.overlay["enable_grid_move"],
                 self.cfg.application["grid_move_size"],
                 self.cfg.application["snap_gap"],
@@ -215,7 +214,8 @@ class Base(QWidget):
         menu.addAction("Reload")
         menu.addAction("Disable")
 
-        selected_action = menu.exec_(event.globalPos())
+        # PySide6: exec_() renamed to exec()
+        selected_action = menu.exec(event.globalPos())
         if not selected_action:
             return
 
@@ -243,20 +243,8 @@ class Overlay(Base):
     """Inherit base window, add common GUI methods"""
 
     def config_font(self, name: str = "", size: int | float = 1, weight: str = "") -> QFont:
-        """Config font
-
-        Used for draw text in widget that uses QPainter,
-        or get font metrics reading for sizing elements.
-
-        Args:
-            name: font name string.
-            size: font size in pixel, minimum limit 1px.
-            weight (optional): font weight name string, convert name to capital.
-
-        Returns:
-            QFont object.
-        """
-        font = self.font()  # get existing widget font
+        """Config font"""
+        font = self.font()
         font.setFamily(name)
         font.setPixelSize(max(int(size), 1))
         if weight:
@@ -264,16 +252,9 @@ class Overlay(Base):
         return font
 
     def get_font_metrics(self, font: QFont) -> FontMetrics:
-        """Get font metrics
-
-        Args:
-            font: QFont object.
-
-        Returns:
-            FontMetrics object.
-        """
-        # Disable font hinting for more accuracy (necessary for pyside6)
-        font.setHintingPreference(QFont.PreferNoHinting)
+        """Get font metrics"""
+        # PySide6: update hinting preference access
+        font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
         font_metrics = QFontMetrics(font)
         return FontMetrics(
             width=font_metrics.averageCharWidth(),
@@ -285,18 +266,7 @@ class Overlay(Base):
         )
 
     def __calc_font_offset(self, metrics: QFontMetrics) -> int:
-        """Calculate auto font vertical offset
-
-        Find difference between actual height and height reading
-        and use as offset for center vertical alignment position
-        for overlay that uses QPainter drawing.
-
-        Args:
-            metrics: FontMetrics object.
-
-        Returns:
-            Calculated font offset in pixel.
-        """
+        """Calculate auto font vertical offset"""
         if self.wcfg["enable_auto_font_offset"]:
             return (
                 metrics.capHeight()
@@ -308,33 +278,17 @@ class Overlay(Base):
 
     @staticmethod
     def set_padding(size: int, scale: float, side: int = 2) -> int:
-        """Set padding
-
-        Args:
-            size: reference font size in pixel.
-            scale: scale font size for relative padding.
-            side: number of sides to add padding.
-
-        Returns:
-            Padding size in pixel.
-        """
+        """Set padding"""
         return round(size * scale) * side
 
     @staticmethod
-    def set_text_alignment(align: int | str = 0) -> Qt.Alignment:
-        """Set text alignment
-
-        Args:
-            align: 0 or "Center", 1 or "Left", 2 or "Right".
-
-        Returns:
-            Qt alignment.
-        """
+    def set_text_alignment(align: int | str = 0) -> Qt.AlignmentFlag:
+        """Set text alignment"""
         if align == 0 or align == "Center":
-            return Qt.AlignCenter
+            return Qt.AlignmentFlag.AlignCenter
         if align == 1 or align == "Left":
-            return Qt.AlignLeft | Qt.AlignVCenter
-        return Qt.AlignRight | Qt.AlignVCenter
+            return Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
     def set_rawtext(
         self,
@@ -348,30 +302,11 @@ class Overlay(Base):
         offset_y: int = 0,
         fg_color: str = "",
         bg_color: str = "",
-        alignment: Qt.Alignment = Qt.AlignCenter,
+        alignment: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignCenter,
         last: Any | None = None,
         count: int = 1,
     ) -> tuple[RawText, ...] | RawText:
-        """Set RawText, keyword arguments only
-
-        Args:
-            font: QFont.
-            text: bar text.
-            width: fixed width in pixel.
-            height: fixed height in pixel.
-            fixed_width: fixed width in pixel, takes priority over width.
-            fixed_height: fixed height in pixel, takes priority over height.
-            offset_y: font vertical offset in pixel.
-            fg_color: foreground (font) color.
-            bg_color: background color.
-            alignment: Qt.Alignment.
-            last: cache last data for comparison.
-            count: number of RawText to set.
-
-        Returns:
-            A single or multiple(tuple) RawText instances,
-            depends on count value (default 1).
-        """
+        """Set RawText, keyword arguments only"""
         bar_set = (
             RawText(
                 parent=self,
@@ -405,22 +340,7 @@ class Overlay(Base):
         last: Any | None = None,
         count: int = 1,
     ) -> tuple[RawImage, ...] | RawImage:
-        """Set RawImage, keyword arguments only
-
-        Args:
-            image: QPixmap image.
-            width: fixed width in pixel.
-            height: fixed height in pixel.
-            fixed_width: fixed width in pixel, takes priority over width.
-            fixed_height: fixed height in pixel, takes priority over height.
-            bg_color: background color.
-            last: cache last data for comparison.
-            count: number of RawImage to set.
-
-        Returns:
-            A single or multiple(tuple) RawImage instances,
-            depends on count value (default 1).
-        """
+        """Set RawImage, keyword arguments only"""
         bar_set = (
             RawImage(
                 parent=self,
@@ -445,10 +365,7 @@ class Overlay(Base):
         row_start: int = 1,
         column: int = 4,
     ):
-        """Set grid layout - vertical
-
-        Default row index start from 1; reserve row index 0 for caption.
-        """
+        """Set grid layout - vertical"""
         for index, target in enumerate(targets):
             layout.addWidget(target, index + row_start, column)
 
@@ -460,10 +377,7 @@ class Overlay(Base):
         column_left: int = 0,
         column_right: int = 9,
     ):
-        """Set grid layout - quad - (0,1), (2,3), (4,5), ...
-
-        Default row index start from 1; reserve row index 0 for caption.
-        """
+        """Set grid layout - quad"""
         for index, target in enumerate(targets):
             row = row_start + (index // 2)
             column = column_left + (index % 2) * column_right
@@ -516,7 +430,7 @@ class Overlay(Base):
         gap_hori: int = -1,
         gap_vert: int = -1,
         margin: int = -1,
-        align: Qt.Alignment | None = None,
+        align: Qt.AlignmentFlag | None = None,
     ) -> QGridLayout:
         """Set grid layout (QGridLayout)"""
         layout = QGridLayout()
@@ -535,7 +449,7 @@ class Overlay(Base):
         self,
         layout: QLayout,
         margin: int = 0,
-        align: Qt.Alignment | None = Qt.AlignLeft | Qt.AlignTop,
+        align: Qt.AlignmentFlag | None = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
     ):
         """Set primary layout"""
         layout.setContentsMargins(margin, margin, margin, margin)
@@ -551,18 +465,7 @@ class Overlay(Base):
         option: str = "layout",
         default: str | int = 0,
     ):
-        """Set primary layout (QGridLayout) orientation
-
-        Orientation is defined by "layout" option in Widget JSON.
-        0 = vertical, 1 = horizontal.
-
-        Args:
-            target: QWidget or QGridLayout that adds to primary layout.
-            column: column index determines display order.
-            row: row index determines side display order.
-            option: layout option name in Widget JSON.
-            default: default layout value.
-        """
+        """Set primary layout orientation"""
         layout = self.layout()
         assert isinstance(layout, QGridLayout)
         if self.wcfg.get(option, 0) == default:
@@ -603,7 +506,7 @@ def reload_widget(widget_name: str):
 
 def config_widget(widget_name: str):
     """Open widget config dialog"""
-    from PySide2.QtWidgets import QApplication, QMainWindow
+    from PySide6.QtWidgets import QApplication, QMainWindow
 
     from ..module_control import wctrl
     from ..setting import cfg

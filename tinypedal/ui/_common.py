@@ -25,13 +25,13 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from PySide2.QtCore import QRegularExpression, Qt
-from PySide2.QtGui import (
+from PySide6.QtCore import QRegularExpression, Qt
+from PySide6.QtGui import (
     QDoubleValidator,
     QIntValidator,
     QRegularExpressionValidator,
 )
-from PySide2.QtWidgets import (
+from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QCompleter,

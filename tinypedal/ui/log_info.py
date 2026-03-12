@@ -20,9 +20,9 @@
 Log window
 """
 
-from PySide2.QtCore import QBasicTimer
-from PySide2.QtGui import QTextCursor, QTextOption
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QBasicTimer
+from PySide6.QtGui import QTextCursor, QTextOption
+from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QHBoxLayout,

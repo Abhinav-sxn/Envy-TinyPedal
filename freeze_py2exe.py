@@ -68,12 +68,12 @@ DOCUMENT_FILES = [
 LICENSES_FILES = glob("docs/licenses/*")
 
 QT_PLATFORMS = [
-    f"{PYTHON_PATH}/Lib/site-packages/PySide2/plugins/platforms/qwindows.dll",
+    f"{PYTHON_PATH}/Lib/site-packages/PySide6/plugins/platforms/qwindows.dll",
 ]
 
 QT_MEDIASERVICE = [
-    f"{PYTHON_PATH}/Lib/site-packages/PySide2/plugins/mediaservice/dsengine.dll",
-    f"{PYTHON_PATH}/Lib/site-packages/PySide2/plugins/mediaservice/wmfengine.dll",
+    f"{PYTHON_PATH}/Lib/site-packages/PySide6/plugins/mediaservice/dsengine.dll",
+    f"{PYTHON_PATH}/Lib/site-packages/PySide6/plugins/mediaservice/wmfengine.dll",
 ]
 
 BUILD_DATA_FILES = [

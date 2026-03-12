@@ -23,8 +23,8 @@ Preset list view
 import os
 import shutil
 
-from PySide2.QtCore import QPoint, Qt, Slot
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QPoint, Qt, Slot
+from PySide6.QtWidgets import (
     QCheckBox,
     QDialogButtonBox,
     QHBoxLayout,

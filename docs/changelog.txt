@@ -797,7 +797,7 @@ Thanks to everyone supporting the development, have fun.
   - Heatmap Editor now shows temperature entries in table view, and supports multi-selection for offsetting and removing temperature, and up to one decimal place is kept.
   - Show "Preset Locked" notification on main window if currently loaded preset is locked.
   - Add new command line arguments "-p, --pyside" for choosing PySide (Qt for Python) module version.
-    Currently, this option is only available while "running from source", and mainly for testing purpose or used on platform where PySide2 is no longer available.
+    
   - Fixed a visual problem where fuel level bar indicator does not update remaining level if fuel delta data was not yet recorded for current track.
   - Added new contributor "SynthetikzZ" to contributors.md.
 
@@ -3045,7 +3045,7 @@ Thanks to @DanRZ for suggestions and testing feedback.
   - Fixed a performance issue while local player is spectating.
 
 * Misc
-  - Add information about split PySide2 Linux package. (by Bernat)
+  - Add information about split PySide6 Linux package. (by Bernat)
   - Fix icon location in Linux desktop file. (by Bernat)
 
 2.0.2 (2023-05-11)

@@ -22,7 +22,7 @@ Init logger, state, signal
 
 import logging
 
-from PySide2.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Signal
 
 # Create logger
 logger = logging.getLogger(__package__)

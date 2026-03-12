@@ -25,9 +25,9 @@ from __future__ import annotations
 import logging
 import os
 
-from PySide2.QtCore import QBasicTimer, Qt, QUrl, Slot
-from PySide2.QtMultimedia import QMediaPlayer
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QBasicTimer, Qt, QUrl, Slot
+from PySide6.QtMultimedia import QMediaPlayer
+from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,

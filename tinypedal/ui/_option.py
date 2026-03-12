@@ -26,9 +26,9 @@ import os
 from collections import deque
 from typing import Any
 
-from PySide2.QtCore import QPoint, Qt
-from PySide2.QtGui import QColor, qGray
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, qGray
+from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QComboBox,

@@ -32,13 +32,7 @@ Game API accessing must be restricted to READ-ONLY.
 
 Any feature that involves modifying game API data or controlling game behavior will not be accepted.
 
-### Notes about PySide library version
 
-PySide2 is the primary version currently supported in TinyPedal.
-
-PySide6 is only supported for testing purpose and used as a fallback on Linux.
-
-It is important to test any GUI changes on both PySide2 and PySide6 to ensure they are working correctly.
 
 ### Notes about AI code and usage
 

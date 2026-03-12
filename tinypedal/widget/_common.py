@@ -25,8 +25,8 @@ from __future__ import annotations
 from time import monotonic
 from typing import NamedTuple
 
-from PySide2.QtCore import QPoint
-from PySide2.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import QPoint
+from PySide6.QtWidgets import QApplication, QWidget
 
 from ..validator import generator_init
 

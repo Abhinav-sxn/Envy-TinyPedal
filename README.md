@@ -105,8 +105,8 @@ Note, if game cannot generate `rFactor2SharedMemoryMapPlugin64.dll` entry in `Cu
 ## Run from source
 
 ### Dependencies:
-* [Python](https://www.python.org/) 3.8, 3.9, or 3.10
-* PySide2
+* [Python](https://www.python.org/) 3.10+
+* PySide6
 * pyLMUSharedMemory
 * pyRfactor2SharedMemory
 * psutil
@@ -114,7 +114,7 @@ Note, if game cannot generate `rFactor2SharedMemoryMapPlugin64.dll` entry in `Cu
 > [!IMPORTANT]
 > Make sure to check Python version before installing additional dependencies.
 >
-> PySide2 may not be available for Python version higher than 3.10; or requires PySide6 instead for running with newer Python version. PySide6 is currently supported only via command line argument, see [Command Line Arguments](https://github.com/TinyPedal/TinyPedal/wiki/User-Guide#command-line-arguments) in User Guide for details.
+
 
 ### Download source code
 
@@ -138,7 +138,7 @@ Note, if game cannot generate `rFactor2SharedMemoryMapPlugin64.dll` entry in `Cu
 ### Install dependencies
 
 Install additional dependencies by using command:\
-`pip3 install PySide2 psutil`
+`pip3 install PySide6 psutil`
 
 To start TinyPedal, type command from root folder:\
 `python run.py`
@@ -169,18 +169,18 @@ directories, default to:\
 `$HOME/.config/TinyPedal/`\
 `$HOME/.local/share/TinyPedal/`
 
-The required Python packages are `PySide2`, `psutil` and `pyxdg`. Most distros
-name the package with a prefix, like `python3-pyside2`, `python3-psutil` and
+The required Python packages are `PySide6`, `psutil` and `pyxdg`. Most distros
+name the package with a prefix, like `python3-pyside6`, `python3-psutil` and
 `python3-pyxdg`.
 
-Some distros split `PySide2` in subpackages. If you don't find
-`python3-pyside2` then you should install `python3-pyside2.qtgui`,
-`python3-pyside2.qtwidgets` and `python3-pyside2.qtmultimedia`.
+Some distros split `PySide6` in subpackages. If you don't find
+`python3-pyside6` then you should install `python3-pyside6.qtgui`,
+`python3-pyside6.qtwidgets` and `python3-pyside6.qtmultimedia`.
 
 Alternatively, you can install them using `pip3` but this will bypass your
 system package manager and it isn't the recommended option. The command to
 install the dependencies with this method is:\
-`pip3 install PySide2 psutil pyxdg`
+`pip3 install PySide6 psutil pyxdg`
 
 To start TinyPedal type the following command:\
 `./run.py`
@@ -200,14 +200,7 @@ appropriate permissions to write there, for example, by using `sudo`.
 You can run the script as (it doesn't support any arguments or options):\
 `sudo ./install.sh`
 
-If you need persistent launch arguments (for example, to force PySide6), create
-`~/.config/TinyPedal/launcher.conf` with:
 
-```sh
-TINYPEDAL_RUN_ARGS="--pyside 6"
-```
-
-The installed launcher and desktop entry will read this file automatically. This is mainly useful for ArchLinux where `PySide2` is deprecated.
 
 ### Known issues
 

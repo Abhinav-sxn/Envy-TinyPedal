@@ -34,7 +34,7 @@ class PLATFORM:
 VERSION = version_check.tinypedal()
 
 # App info
-APP_NAME = "TinyPedal"
+APP_NAME = "Envy-TinyPedal"
 REPO_NAME = "TinyPedal/TinyPedal"
 COPYRIGHT = "Copyright (C) 2022-2026 TinyPedal developers"
 DESCRIPTION = "Free and Open Source telemetry overlay application for racing simulation."

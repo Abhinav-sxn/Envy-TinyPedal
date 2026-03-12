@@ -22,8 +22,8 @@ Menu
 
 import os
 
-from PySide2.QtGui import QDesktopServices
-from PySide2.QtWidgets import QMenu, QMessageBox
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QMenu, QMessageBox
 
 from .. import app_signal, loader
 from ..api_control import api
@@ -512,7 +512,7 @@ class APIMenu(QMenu):
         if os.getenv("PYSIDE_OVERRIDE") == "6":
             from PySide6.QtGui import QActionGroup
         else:
-            from PySide2.QtWidgets import QActionGroup
+            from PySide6.QtGui import QActionGroup
 
         actions_api = QActionGroup(self)
 

@@ -23,7 +23,7 @@ Regular expression, pattern, string constants
 import re
 from types import MappingProxyType
 
-from PySide2.QtGui import QFont
+from PySide6.QtGui import QFont
 
 from .const_api import API_MAP_ALIAS
 

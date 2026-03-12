@@ -17,7 +17,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-Launcher
+Launcher (Modernized for Python 3.14+ and PySide6)
 """
 
 import io
@@ -26,9 +26,10 @@ import os
 import sys
 
 import psutil
-from PySide2.QtCore import QCoreApplication, QLocale, Qt
-from PySide2.QtGui import QFont, QGuiApplication, QIcon, QPixmapCache
-from PySide2.QtWidgets import QApplication, QMessageBox
+# Updated imports to PySide6
+from PySide6.QtCore import QCoreApplication, QLocale, Qt
+from PySide6.QtGui import QFont, QGuiApplication, QIcon, QPixmapCache
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from . import version_check
 from .const_app import (
@@ -56,38 +57,32 @@ def save_pid_file():
 def is_pid_exist() -> bool:
     """Check and verify PID existence"""
     try:
-        # Load last recorded PID and creation time from pid log file
         with open(f"{cfg.path.config}{LogFile.PID}", "r", encoding="utf-8") as f:
             pid_read = f.readline()
         pid = pid_read.split(",")
         pid_last = int(pid[0])
         pid_last_create_time = pid[1]
-        # Verify if last PID is running and belongs to TinyPedal
         if psutil.pid_exists(pid_last):
             if str(psutil.Process(pid_last).create_time()) == pid_last_create_time:
-                return True  # already running
+                return True
     except (ProcessLookupError, psutil.NoSuchProcess, ValueError, IndexError, FileNotFoundError):
         logger.info("PID not found or invalid")
-    return False  # no running
+    return False
 
 
 def single_instance_check(is_single_instance: bool):
     """Single instance check"""
-    # Check if single instance mode enabled
     if not is_single_instance:
         logger.info("Single instance mode: OFF")
         return
     logger.info("Single instance mode: ON")
-    # Skip if restarted
     if os.getenv("TINYPEDAL_RESTART") == "TRUE":
         os.environ.pop("TINYPEDAL_RESTART", None)
         save_pid_file()
         return
-    # Check existing PID file first, then exe PID
-    if not is_pid_exist():  # (is_pid_exist() or is_exe_running())
+    if not is_pid_exist():
         save_pid_file()
         return
-    # Show warning to console and popup dialog
     warning_text = (
         "TinyPedal is already running.\n\n"
         "Only one TinyPedal may be run at a time.\n"
@@ -109,31 +104,26 @@ def get_version():
 
 def init_gui() -> QApplication:
     """Initialize Qt Gui"""
-    # Set global locale
     loc = QLocale(QLocale.C)
-    loc.setNumberOptions(QLocale.RejectGroupSeparator)
+    loc.setNumberOptions(QLocale.NumberOption.RejectGroupSeparator)
     QLocale.setDefault(loc)
-    # Set DPI scale
-    if cfg.application["enable_high_dpi_scaling"]:
-        QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
-        QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
-    # Set GUI
+    
+    # High DPI scaling is enabled by default in Qt 6
     QApplication.setStyle("Fusion")
     root = QApplication(sys.argv)
     root.setQuitOnLastWindowClosed(False)
     root.setApplicationName(APP_NAME)
     root.setWindowIcon(QIcon(ImageFile.APP_ICON))
-    # Set window icon for X11/Wayland (workaround)
+    
     if not PLATFORM.WINDOWS:
         root.setDesktopFileName("TinyPedal-overlay")
-    # Set default font
+        
     font = root.font()
-    if os.getenv("PYSIDE_OVERRIDE") != "6":  # don't set family for pyside6
-        font.setFamily("sans-serif")
+    font.setFamily("sans-serif")
     font.setPointSize(10)
-    font.setStyleHint(QFont.SansSerif)
+    font.setStyleHint(QFont.StyleHint.SansSerif)
     root.setFont(font)
-    # Disable global pixmap cache
+    
     QPixmapCache.setCacheLimit(0)
     logger.info("Screen pixel ratio: %s", root.devicePixelRatio())
     logger.info("Platform plugin: %s", root.platformName())
@@ -141,39 +131,26 @@ def init_gui() -> QApplication:
 
 
 def unset_environment():
-    """Clear any previous environment variable (required after auto-restarted APP)"""
+    """Clear any previous environment variable"""
     os.environ.pop("QT_QPA_PLATFORM", None)
     os.environ.pop("QT_ENABLE_HIGHDPI_SCALING", None)
     os.environ.pop("QT_MEDIA_BACKEND", None)
-    os.environ.pop("QT_MULTIMEDIA_PREFERRED_PLUGINS", None)
 
 
 def set_environment():
-    """Set environment before starting GUI"""
-    # Windows only
+    """Set environment before starting GUI for PySide6"""
     if PLATFORM.WINDOWS:
-        if os.getenv("PYSIDE_OVERRIDE") == "6":
-            # Use "freetype" to avoid high memory usage in pyside6
-            # Match system dark-mode on windows
-            os.environ["QT_QPA_PLATFORM"] = "windows:darkmode=2:fontengine=freetype"
-            os.environ["QT_MEDIA_BACKEND"] = "windows"
-        else:
-            if cfg.compatibility["multimedia_plugin_on_windows"] == "WMF":
-                multimedia_plugin = "windowsmediafoundation"
-            else:
-                multimedia_plugin = "directshow"
-            os.environ["QT_MULTIMEDIA_PREFERRED_PLUGINS"] = multimedia_plugin
-
-    # Linux only
+        # Use freetype to match system dark-mode and optimize memory in PySide6
+        os.environ["QT_QPA_PLATFORM"] = "windows:darkmode=2:fontengine=freetype"
+        os.environ["QT_MEDIA_BACKEND"] = "windows"
     else:
         if cfg.compatibility["enable_x11_platform_plugin_override"]:
             os.environ["QT_QPA_PLATFORM"] = "xcb"
 
-    # Common
     if cfg.application["enable_high_dpi_scaling"]:
-        logger.info("High DPI scaling: ON")
+        logger.info("High DPI scaling: ON (Qt6 Default)")
     else:
-        os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # force disable (qt6 only)
+        os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
         logger.info("High DPI scaling: OFF")
 
 
@@ -182,16 +159,12 @@ def start_app(cli_args):
     unset_environment()
     set_logging_level(logger, cfg.path.config, LogFile.APP_LOG, log_stream, cli_args.log_level)
     get_version()
-    # load global config
     cfg.load_global()
     cfg.save(cfg_type=ConfigType.CONFIG)
     cfg.save(cfg_type=ConfigType.SHORTCUTS)
     set_environment()
-    # Main GUI
     root = init_gui()
     single_instance_check(cli_args.single_instance)
-    # Load core modules
     from . import loader
     loader.start()
-    # Start mainloop
-    sys.exit(root.exec_())
+    sys.exit(root.exec())  # PySide6 uses .exec() instead of .exec_()

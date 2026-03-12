@@ -17,7 +17,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-Version check function
+Version check function (Modernized for Python 3.14+ and PySide6)
 """
 
 from __future__ import annotations
@@ -63,19 +63,21 @@ def tinypedal() -> str:
 
 
 def python() -> str:
-    return ".".join(map(str, sys.version_info))
+    return ".".join(map(str, sys.version_info[:3]))
 
 
 def qt() -> str:
-    from PySide2.QtCore import qVersion
+    # Updated to PySide6
+    from PySide6.QtCore import qVersion
 
     return qVersion()
 
 
 def pyside() -> str:
-    import PySide2
+    # Updated to PySide6
+    import PySide6
 
-    return PySide2.__version__
+    return PySide6.__version__
 
 
 def psutil() -> str:

@@ -22,8 +22,8 @@ Hotkey list view
 
 from typing import Callable
 
-from PySide2.QtCore import QBasicTimer, Qt, Slot
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QBasicTimer, Qt, Slot
+from PySide6.QtWidgets import (
     QDialogButtonBox,
     QHBoxLayout,
     QLabel,

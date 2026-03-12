@@ -19,18 +19,21 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-Run program
+Run program (Modernized for Python 3.14+ and PySide6)
 """
 
 import argparse
 import os
 import sys
 
+# Direct import of the start function from the main module
+from tinypedal.main import start_app
+
 
 def get_cli_argument() -> argparse.Namespace:
     """Get command line argument"""
     parse = argparse.ArgumentParser(
-        description="TinyPedal command line arguments",
+        description="TinyPedal Modern Launcher",
     )
     parse.add_argument(
         "-l",
@@ -57,53 +60,16 @@ def get_cli_argument() -> argparse.Namespace:
             " 1 - single instance (default);"
         ),
     )
-    # Disallow version override if run as compiled exe
-    if "tinypedal.exe" not in sys.executable:
-        parse.add_argument(
-            "-p",
-            "--pyside",
-            choices=(2, 6),
-            default=2,
-            type=int,
-            help=(
-                "set PySide (Qt for Python) version:"
-                " 2 - PySide2;"
-                " 6 - PySide6;"
-            ),
-        )
+    # The --pyside version override argument is removed as PySide6 is now mandatory.
     return parse.parse_args()
 
 
-def override_pyside_version(version: int = 6):
-    """Override PySide version 2 to 6"""
-    if version != 6:
-        return
-    original = "PySide2"
-    override = f"PySide{version}"
-    override_module(original, override)
-    override_module(f"{original}.QtCore", f"{override}.QtCore")
-    override_module(f"{original}.QtGui", f"{override}.QtGui")
-    override_module(f"{original}.QtWidgets", f"{override}.QtWidgets")
-    override_module(f"{original}.QtMultimedia", f"{override}.QtMultimedia")
-
-
-def override_module(original: str, override: str):
-    """Manual import & override module"""
-    sys.modules[original] = __import__(override, fromlist=[override])
-
-
 if __name__ == "__main__":
+    # Ensure working directory is set to script location
     os.chdir(os.path.dirname(os.path.abspath(sys.argv[0])))
 
     # Load command line arguments
     cli_args = get_cli_argument()
 
-    # Check whether to override PySide version
-    pyside_override = getattr(cli_args, "pyside", 2)
-    os.environ["PYSIDE_OVERRIDE"] = f"{pyside_override}"  # store to env
-    override_pyside_version(pyside_override)
-
-    # Start
-    from tinypedal.main import start_app
-
+    # Start the application directly, bypassing legacy PySide2 overrides
     start_app(cli_args)

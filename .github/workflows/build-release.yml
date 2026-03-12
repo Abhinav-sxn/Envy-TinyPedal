@@ -75,10 +75,10 @@ jobs:
       with:
         submodules: "true"
 
-    - name: Set up Python 3.8 environment for Windows build
+    - name: Set up Python 3.14 environment for Windows build
       uses: actions/setup-python@v5
       with:
-        python-version: "3.8"
+        python-version: "3.14"
         architecture: "x64"
 
     - name: Install dependencies

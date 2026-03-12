@@ -17,14 +17,15 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-Main application window
+Main application window (Modernized for Python 3.14+ and PySide6)
 """
 
 import logging
 from typing import Callable
 
-from PySide2.QtCore import Qt, Slot
-from PySide2.QtWidgets import (
+# Updated imports to PySide6
+from PySide6.QtCore import Qt, Slot
+from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
     QMessageBox,
@@ -76,12 +77,12 @@ class TabView(QWidget):
         hotkey_tab = HotkeyList(self)
 
         self._tabs = QTabWidget(self)
-        self._tabs.addTab(widget_tab, "Widget")  # 0
-        self._tabs.addTab(module_tab, "Module")  # 1
-        self._tabs.addTab(preset_tab, "Preset")  # 2
-        self._tabs.addTab(spectate_tab, "Spectate")  # 3
-        self._tabs.addTab(pacenotes_tab, "Pacenotes")  # 4
-        self._tabs.addTab(hotkey_tab, "Hotkey")  # 5
+        self._tabs.addTab(widget_tab, "Widget")
+        self._tabs.addTab(module_tab, "Module")
+        self._tabs.addTab(preset_tab, "Preset")
+        self._tabs.addTab(spectate_tab, "Spectate")
+        self._tabs.addTab(pacenotes_tab, "Pacenotes")
+        self._tabs.addTab(hotkey_tab, "Hotkey")
         self._tabs.currentChanged.connect(self.refresh)
 
         # Main view
@@ -92,7 +93,7 @@ class TabView(QWidget):
         layout_main.addWidget(notify_bar)
         self.setLayout(layout_main)
 
-        # Connect app signal
+        # Connect app signals
         app_signal.updates.connect(notify_bar.updates.checking)
         app_signal.refresh.connect(notify_bar.refresh)
 
@@ -105,26 +106,21 @@ class TabView(QWidget):
 
     def refresh(self):
         """Refresh tab area"""
-        # Workaround to correct tab scroll area size after height changed
         width = self.width()
         height = self.height()
         self.resize(width, height - 1)
         self.resize(width, height + 1)
 
     def select_preset_tab(self):
-        """Select preset tab"""
         self._tabs.setCurrentIndex(2)
 
     def select_spectate_tab(self):
-        """Select spectate tab"""
         self._tabs.setCurrentIndex(3)
 
     def select_pacenotes_tab(self):
-        """Select pace notes tab"""
         self._tabs.setCurrentIndex(4)
 
     def select_hotkey_tab(self):
-        """Select hotkey tab"""
         self._tabs.setCurrentIndex(5)
 
 
@@ -152,7 +148,7 @@ class StatusButtonBar(QStatusBar):
 
         app_signal.refresh.connect(self.refresh)
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def refresh(self):
         """Refresh status bar"""
         if cfg.api["enable_active_state_override"]:
@@ -163,14 +159,8 @@ class StatusButtonBar(QStatusBar):
 
         self.button_style.setText(f"UI: {cfg.application['window_color_theme']}")
 
-        if cfg.application["enable_high_dpi_scaling"]:
-            text_dpi = "Auto"
-        else:
-            text_dpi = "Off"
-        if self._last_dpi_scaling != cfg.application["enable_high_dpi_scaling"]:
-            text_need_restart = "*"
-        else:
-            text_need_restart = ""
+        text_dpi = "Auto" if cfg.application["enable_high_dpi_scaling"] else "Off"
+        text_need_restart = "*" if self._last_dpi_scaling != cfg.application["enable_high_dpi_scaling"] else ""
         self.button_dpiscale.setText(f"Scale: {text_dpi}{text_need_restart}")
 
     def toggle_dpi_scaling(self):
@@ -187,10 +177,10 @@ class StatusButtonBar(QStatusBar):
         )
         restart_msg = QMessageBox.question(
             self, "High DPI Scaling", msg_text,
-            buttons=QMessageBox.Yes | QMessageBox.No,
-            defaultButton=QMessageBox.No,
+            buttons=QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            defaultButton=QMessageBox.StandardButton.No,
         )
-        if restart_msg != QMessageBox.Yes:
+        if restart_msg != QMessageBox.StandardButton.Yes:
             return
 
         cfg.application["enable_high_dpi_scaling"] = not cfg.application["enable_high_dpi_scaling"]
@@ -199,10 +189,7 @@ class StatusButtonBar(QStatusBar):
 
     def toggle_color_theme(self):
         """Toggle color theme"""
-        if cfg.application["window_color_theme"] == "Dark":
-            cfg.application["window_color_theme"] = "Light"
-        else:
-            cfg.application["window_color_theme"] = "Dark"
+        cfg.application["window_color_theme"] = "Light" if cfg.application["window_color_theme"] == "Dark" else "Dark"
         cfg.save(cfg_type=ConfigType.CONFIG)
         app_signal.refresh.emit(True)
 
@@ -213,32 +200,21 @@ class AppWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} v{VERSION}")
-        self.setAttribute(Qt.WA_DeleteOnClose, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.last_style = None
 
-        # Status bar
         self.setStatusBar(StatusButtonBar(self))
-
-        # Menu bar
         self.set_menu_bar()
-
-        # Tab view
         self.setCentralWidget(TabView(self))
-
-        # Tray icon
         self.set_tray_icon()
-
-        # Window state
         self.set_window_state()
         self.__connect_signal()
 
-        # Refresh GUI
         app_signal.refresh.emit(True)
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def refresh(self):
         """Refresh GUI"""
-        # Window style
         style = cfg.application["window_color_theme"]
         if self.last_style != style:
             self.last_style = style
@@ -250,23 +226,17 @@ class AppWindow(QMainWindow):
         """Set menu bar"""
         logger.info("GUI: loading window menu")
         menu = self.menuBar()
-        # Overlay menu
         menu_overlay = OverlayMenu("Overlay", self)
         menu.addMenu(menu_overlay)
-        # API menu
         menu_api = APIMenu("API", self)
         menu.addMenu(menu_api)
         self.statusBar().button_api.setMenu(menu_api)
-        # Config menu
         menu_config = ConfigMenu("Config", self)
         menu.addMenu(menu_config)
-        # Tools menu
         menu_tools = ToolsMenu("Tools", self)
         menu.addMenu(menu_tools)
-        # Window menu
         menu_window = WindowMenu("Window", self)
         menu.addMenu(menu_window)
-        # Help menu
         menu_help = HelpMenu("Help", self)
         menu.addMenu(menu_help)
 
@@ -274,11 +244,9 @@ class AppWindow(QMainWindow):
         """Set tray icon"""
         logger.info("GUI: loading tray icon")
         tray_icon = QSystemTrayIcon(self)
-        # Config tray icon
         tray_icon.setIcon(self.windowIcon())
         tray_icon.setToolTip(self.windowTitle())
         tray_icon.activated.connect(self.tray_doubleclick)
-        # Add tray menu
         tray_menu = OverlayMenu("Overlay", self, True)
         tray_icon.setContextMenu(tray_menu)
         tray_icon.show()
@@ -291,13 +259,10 @@ class AppWindow(QMainWindow):
     def set_window_state(self):
         """Set initial window state"""
         self.setMinimumSize(UIScaler.size(23), UIScaler.size(36))
-        self.setWindowFlag(Qt.WindowMaximizeButtonHint, False)  # disable maximize
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
 
         if cfg.application["remember_size"]:
-            self.resize(
-                cfg.application["window_width"],
-                cfg.application["window_height"],
-            )
+            self.resize(cfg.application["window_width"], cfg.application["window_height"])
 
         if cfg.application["remember_position"]:
             self.load_window_position()
@@ -315,7 +280,6 @@ class AppWindow(QMainWindow):
         logger.info("GUI: loading window setting")
         app_pos_x = cfg.application["position_x"]
         app_pos_y = cfg.application["position_y"]
-        # Save new x,y position if preset value at 0,0
         if 0 == app_pos_x == app_pos_y:
             self.save_window_state()
         else:
@@ -323,18 +287,9 @@ class AppWindow(QMainWindow):
 
     def verify_window_position(self):
         """Verify window position"""
-        # Get screen size from the screen where app window located
         screen_geo = self.screen().geometry()
-        # Limiting position value if out of screen range
-        app_pos_x = min(
-            max(self.x(), screen_geo.left()),
-            screen_geo.right() - self.minimumWidth(),
-        )
-        app_pos_y = min(
-            max(self.y(), screen_geo.top()),
-            screen_geo.bottom() - self.minimumHeight(),
-        )
-        # Re-adjust position only if mismatched
+        app_pos_x = min(max(self.x(), screen_geo.left()), screen_geo.right() - self.minimumWidth())
+        app_pos_y = min(max(self.y(), screen_geo.top()), screen_geo.bottom() - self.minimumHeight())
         if self.x() != app_pos_x or self.y() != app_pos_y:
             self.move(app_pos_x, app_pos_y)
             logger.info("GUI: window position corrected")
@@ -342,38 +297,32 @@ class AppWindow(QMainWindow):
     def save_window_state(self):
         """Save window state"""
         save_changes = False
-
         if cfg.application["remember_position"]:
             last_pos = cfg.application["position_x"], cfg.application["position_y"]
             new_pos = self.x(), self.y()
             if last_pos != new_pos:
-                cfg.application["position_x"] = new_pos[0]
-                cfg.application["position_y"] = new_pos[1]
+                cfg.application["position_x"], cfg.application["position_y"] = new_pos
                 save_changes = True
-
         if cfg.application["remember_size"]:
             last_size = cfg.application["window_width"], cfg.application["window_height"]
             new_size = self.width(), self.height()
             if last_size != new_size:
-                cfg.application["window_width"] = new_size[0]
-                cfg.application["window_height"] = new_size[1]
+                cfg.application["window_width"], cfg.application["window_height"] = new_size
                 save_changes = True
-
         if save_changes:
             cfg.save(0, cfg_type=ConfigType.CONFIG)
 
     def show_app(self):
-        """Show app window"""
         self.showNormal()
         self.activateWindow()
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def quit_app(self):
         """Quit manager"""
-        loader.close()  # must close this first
+        loader.close()
         self.save_window_state()
         self.__break_signal()
-        self.findChild(QSystemTrayIcon).hide()  # workaround tray icon not removed after exited
+        self.findChild(QSystemTrayIcon).hide()
         QApplication.quit()
 
     def closeEvent(self, event):
@@ -384,10 +333,9 @@ class AppWindow(QMainWindow):
         else:
             self.quit_app()
 
-    @Slot(bool)  # type: ignore[operator]
+    @Slot(bool)
     def reload_preset(self, check_singleton: bool):
         """Reload current preset"""
-        # Cancel loading while any config dialog opened
         if check_singleton and DialogSingleton.is_opened(ConfigType.CONFIG):
             msg_text = "Cannot load preset while Config dialog is opened."
             QMessageBox.warning(self, "Error", msg_text)
@@ -396,13 +344,11 @@ class AppWindow(QMainWindow):
         loader.reload(reload_preset=True)
         app_signal.refresh.emit(True)
 
-    @Slot(object)  # type: ignore[operator]
+    @Slot(object)
     def hotkey_command(self, hotkey_func: Callable):
-        """Hotkey command must be run in main thread"""
         hotkey_func()
 
     def __connect_signal(self):
-        """Connect signal"""
         app_signal.hotkey.connect(self.hotkey_command)
         app_signal.refresh.connect(self.refresh)
         app_signal.quitapp.connect(self.quit_app)
@@ -410,9 +356,7 @@ class AppWindow(QMainWindow):
         logger.info("GUI: connect signals")
 
     def __break_signal(self):
-        """Disconnect signal"""
         app_signal.hotkey.disconnect()
-        app_signal.updates.disconnect()
         app_signal.refresh.disconnect()
         app_signal.quitapp.disconnect()
         app_signal.reload.disconnect()
